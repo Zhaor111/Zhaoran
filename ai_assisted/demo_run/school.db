@@ -1,0 +1,31 @@
+SGM_B_1
+C "C1" "计算机一班"
+C "C2" "计算机二班"
+U "CPP" "C++程序设计"
+U "ENG" "英语"
+U "MATH" "高等数学"
+S "S001" "stu1" "张三" "男" "2025" "C1" "13800000001"
+S "S002" "stu2" "李四" "女" "2025" "C1" "未填写"
+S "S003" "stu3" "王五" "男" "2025" "C1" "未填写"
+S "S004" "stu4" "赵六" "男" "2025" "C2" "未填写"
+T "T001" "teacher1" "陈老师" 1 "C1"
+T "T002" "teacher2" "周老师" 1 "C2"
+A "admin" admin 1 "-" "05058e0b5e19bbc04c5e7532d3d7a5a1" "5f17a90d2c045d75b91c2af6b7af326524141a1d9f977f6a476ed7cdbd600142"
+A "stu1" student 1 "S001" "32cee5a58facf0f8455e1beacf2a4ecb" "27f3fde64d9990cfdc74acf7a75462d49abbad1fa5facf4eb18313fe36a69de7"
+A "stu2" student 1 "S002" "bb48770723004d28d46aec89278bdabb" "55acda16a696f1d42e4a89abba3cc7e8f77dcabe190d2db21abb9c4fb1a8ece6"
+A "stu3" student 1 "S003" "d3162760b84929f7f5b618d667638227" "6a0eb252d092b34ede56a42caeb454ab9f84f856941e37dea4cb40ef387c0b11"
+A "stu4" student 1 "S004" "a05783b2350bd6578cbe4b8bee12c8f5" "6b483898a1e00e0ce09f1082fd43356502b2a376a468d3cd3decdf1ab62c3d39"
+A "teacher1" teacher 1 "T001" "780f4f21821f4ded347475513b2be09c" "4b1dded32273af3f314559c36312f52a7e18717e8ef273be2a105203c2d3df94"
+A "teacher2" teacher 1 "T002" "cabba5093d611d95d68228d9b989f498" "50038a5017be3e527e83806ba57ed441d63369b2a7ed3f164046627498d00a07"
+G "S001" "CPP" 80
+G "S001" "ENG" 70
+G "S001" "MATH" 90
+G "S002" "CPP" 80
+G "S002" "ENG" 100
+G "S002" "MATH" 60
+G "S003" "CPP" 60
+G "S003" "MATH" 50
+G "S004" "CPP" 75
+G "S004" "ENG" 95
+G "S004" "MATH" 85
+END 4d86a39a19aad1a7b850b5f2dd0215b0d4dd9beeddced10a587d76a3baac74ec

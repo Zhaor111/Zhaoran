@@ -1,0 +1,5 @@
+"2026-12-11 00:36:36" "admin" "admin" "CLEAR logs (previous records removed)"
+"2026-12-11 00:36:46" "admin" "admin" "READ logs query="
+"2026-12-11 00:36:55" "admin" "admin" "LOGOUT"
+"2026-12-11 00:42:15" "anonymous" "anonymous" "COMMAND_FAILED head"
+"2026-12-11 00:42:30" "anonymous" "anonymous" "COMMAND_FAILED tail"

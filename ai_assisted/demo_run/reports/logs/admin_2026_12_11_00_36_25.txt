@@ -1,0 +1,82 @@
+时间	账号	身份	操作
+2026-12-10 23:18:48	system	system	INITIALIZE demo data
+2026-12-10 23:19:09	stu1	student	LOGIN success
+2026-12-10 23:19:21	stu1	student	PASSWORD change own
+2026-12-10 23:19:36	stu1	student	PASSWORD change own
+2026-12-10 23:19:49	stu1	student	READ own login history
+2026-12-10 23:25:15	stu1	student	READ own profile
+2026-12-10 23:25:27	stu1	student	READ grades student=S001 subject=all
+2026-12-10 23:25:37	stu1	student	READ grades student=S001 subject=CPP
+2026-12-10 23:25:52	stu1	student	READ own ranking
+2026-12-10 23:29:50	stu1	student	READ grades student=S001 subject=all
+2026-12-10 23:29:50	stu1	student	EXPORT personal grades=all
+2026-12-10 23:29:59	stu1	student	READ grades student=S001 subject=MATH
+2026-12-10 23:29:59	stu1	student	EXPORT personal grades=MATH
+2026-12-10 23:30:14	stu1	student	LOGOUT
+2026-12-10 23:31:06	teacher1	teacher	LOGIN success
+2026-12-10 23:31:15	teacher1	teacher	PASSWORD change own
+2026-12-10 23:31:23	teacher1	teacher	PASSWORD change own
+2026-12-10 23:31:31	teacher1	teacher	READ own login history
+2026-12-10 23:32:39	teacher1	teacher	READ students class=C1 query=
+2026-12-10 23:32:49	teacher1	teacher	READ students class=C1 query=张
+2026-12-10 23:32:58	teacher1	teacher	UPDATE student=S001
+2026-12-10 23:33:06	teacher1	teacher	READ class grades=C1
+2026-12-10 23:35:17	teacher1	teacher	UPDATE grade student=S001 subject=ENG score=75.00
+2026-12-10 23:35:26	teacher1	teacher	COMMAND_FAILED score
+2026-12-10 23:35:35	teacher1	teacher	COMMAND_FAILED score
+2026-12-10 23:37:42	teacher1	teacher	READ ranking class=C1 metric=total desc
+2026-12-10 23:37:58	teacher1	teacher	READ ranking class=C1 metric=CPP asc
+2026-12-10 23:39:16	teacher1	teacher	READ statistics class=C1
+2026-12-10 23:41:26	teacher1	teacher	READ students class=C1 query=
+2026-12-10 23:41:26	teacher1	teacher	EXPORT students class=C1
+2026-12-10 23:41:38	teacher1	teacher	READ class grades=C1
+2026-12-10 23:41:38	teacher1	teacher	EXPORT grades class=C1
+2026-12-10 23:41:57	teacher1	teacher	READ ranking class=C1 metric=CPP asc
+2026-12-10 23:41:57	teacher1	teacher	EXPORT rank class=C1
+2026-12-10 23:42:07	teacher1	teacher	READ statistics class=C1
+2026-12-10 23:42:07	teacher1	teacher	EXPORT stats class=C1
+2026-12-10 23:42:22	teacher1	teacher	LOGOUT
+2026-12-10 23:42:54	admin	admin	LOGIN success
+2026-12-10 23:43:06	admin	admin	READ accounts teachers
+2026-12-10 23:43:17	admin	admin	BATCH_CREATE users count=1
+2026-12-10 23:43:27	admin	admin	BATCH_CREATE users count=1
+2026-12-10 23:43:36	admin	admin	PASSWORD reset stu5
+2026-12-10 23:43:46	admin	admin	BATCH_disable users=stu5,
+2026-12-10 23:43:59	admin	admin	BATCH_enable users=stu5,
+2026-12-10 23:44:13	admin	admin	BATCH_delete users=stu5,teacher3,
+2026-12-10 23:48:57	admin	admin	LOGOUT
+2026-12-10 23:49:06	stu1	student	LOGIN success
+2026-12-10 23:49:21	stu1	student	DENIED 不允许访问此学生
+2026-12-10 23:49:21	stu1	student	COMMAND_FAILED score
+2026-12-10 23:49:35	stu1	student	DENIED 不允许访问此班级
+2026-12-10 23:49:35	stu1	student	COMMAND_FAILED students
+2026-12-10 23:49:47	stu1	student	LOGOUT
+2026-12-10 23:50:00	teacher1	teacher	LOGIN success
+2026-12-10 23:50:08	teacher1	teacher	DENIED 不允许访问此班级
+2026-12-10 23:50:08	teacher1	teacher	COMMAND_FAILED students
+2026-12-10 23:50:42	teacher1	teacher	DENIED 教师不能更改班级
+2026-12-10 23:50:42	teacher1	teacher	COMMAND_FAILED student-edit
+2026-12-10 23:51:01	teacher1	teacher	LOGOUT
+2026-12-10 23:51:28	admin	admin	LOGIN success
+2026-12-10 23:53:51	admin	admin	add class=C3
+2026-12-10 23:54:03	admin	admin	add subject=PHY
+2026-12-10 23:54:17	admin	admin	delete class=C3
+2026-12-10 23:54:29	admin	admin	COMMAND_FAILED class-delete
+2026-12-10 23:54:42	admin	admin	delete subject=PHY
+2026-12-10 23:54:49	admin	admin	LOGOUT
+2026-12-11 00:01:26	teacher1	teacher	LOGIN success
+2026-12-11 00:01:35	teacher1	teacher	BATCH_IMPORT grades count=8
+2026-12-11 00:01:46	teacher1	teacher	COMMAND_FAILED import-grades
+2026-12-11 00:01:55	teacher1	teacher	READ grades student=S001 subject=all
+2026-12-11 00:02:04	teacher1	teacher	READ class grades=C1
+2026-12-11 00:02:04	teacher1	teacher	EXPORT grades class=C1
+2026-12-11 00:02:12	teacher1	teacher	LOGOUT
+2026-12-11 00:12:37	teacher1	teacher	LOGIN success
+2026-12-11 00:12:46	teacher1	teacher	READ statistics class=C1
+2026-12-11 00:12:58	teacher1	teacher	READ statistics class=C1
+2026-12-11 00:12:58	teacher1	teacher	EXPORT chart class=C1 subject=MATH
+2026-12-11 00:13:08	teacher1	teacher	READ statistics class=C1
+2026-12-11 00:13:08	teacher1	teacher	EXPORT stats class=C1
+2026-12-11 00:13:24	teacher1	teacher	LOGOUT
+2026-12-11 00:36:02	admin	admin	LOGIN success
+2026-12-11 00:36:16	admin	admin	READ logs query=LOGIN

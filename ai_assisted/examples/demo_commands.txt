@@ -1,0 +1,27 @@
+login stu1 Stu@123
+me
+grades
+rank-me
+export-me CPP
+history
+logout
+login teacher1 Teach@123
+students C1
+students C1 张
+class-grades C1
+rank C1 total desc
+rank C1 CPP asc
+stats C1
+chart C1 MATH
+export students C1
+export grades C1
+export rank C1 CPP asc
+export stats C1
+logs
+logout
+login admin Admin@123
+users
+catalog
+backup
+export-logs
+quit
