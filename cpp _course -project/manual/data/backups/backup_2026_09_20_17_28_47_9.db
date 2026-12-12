@@ -1,0 +1,65 @@
+SCHOOL_A_V1
+USERS 7
+"admin" "admin" "-" "12d86950709885e1cf8559272fad3ff0" "d345403aff383c7f55240f4a5f1e4a08cca07afb641e40bc6babc37c96328d04" 1
+"teacher1" "teacher" "T001" "f18c49da58738318145d3e96fcf7ba23" "b365a0f312e23c6806340acb587e9f8f3ed707f9ca009abf9f374cf051477da1" 1
+"teacher2" "teacher" "T002" "12e8e034d3e3a44717462356e7d65902" "1893ec5d09efd76324d971eb7adcf0751cd18729077a8fbc24455204fb4d5235" 1
+"stu1" "student" "S001" "ab008aee91e7979b91a92ce39b7762a2" "7965d76e9680b818231ee71a5384dab9bbbf0a8165de435283020a3088da371a" 1
+"stu2" "student" "S002" "fa57358d793d6a2bdd6817189bd7f6ae" "b39064178f580dd5b08e4d0c5086284db3483f23926d5e9c5fef817abf6d8a09" 1
+"stu3" "student" "S003" "67ddfe2b789b557268b7a38b2d551f02" "19618996ea7c9fa5e403aad4cdd9091f02b0576337cef763dee5ea28c3b16e94" 1
+"stu4" "student" "S004" "f89f9aee37901c3c9cd0f03816b00449" "91a339686285b6bd0cf3b858c93098a725a01a3a16e862a3066224822ca1c19d" 1
+STUDENTS 4
+"S001" "张三" "男" "2025" "C1" "13800000001"
+"S002" "李四" "女" "2025" "C1" "13800000002"
+"S003" "王五" "男" "2025" "C1" "13800000003"
+"S004" "赵六" "女" "2025" "C2" "13800000004"
+TEACHERS 2
+"T001" "陈老师" "13900000001" 1 "C1"
+"T002" "刘老师" "13900000002" 1 "C2"
+CLASSES 2
+"C1" "软件一班" "2025"
+"C2" "软件二班" "2025"
+SUBJECTS 3
+"MATH" "高等数学" 1
+"CPP" "C++程序设计" 1
+"ENG" "大学英语" 1
+SCORES 11
+"S001" "MATH" 90
+"S001" "CPP" 80
+"S001" "ENG" 70
+"S002" "MATH" 60
+"S002" "CPP" 80
+"S002" "ENG" 100
+"S003" "MATH" 50
+"S003" "CPP" 60
+"S004" "MATH" 88
+"S004" "CPP" 92
+"S004" "ENG" 76
+LOGS 26
+"2026-09-20 17:28:47" "stu1" "student" "OK login stu1"
+"2026-09-20 17:28:47" "stu1" "student" "OK me"
+"2026-09-20 17:28:47" "stu1" "student" "OK scores"
+"2026-09-20 17:28:47" "stu1" "student" "OK history"
+"2026-09-20 17:28:47" "stu1" "student" "OK export personal all"
+"2026-09-20 17:28:47" "stu1" "student" "OK export personal MATH"
+"2026-09-20 17:28:47" "stu1" "student" "OK logout"
+"2026-09-20 17:28:47" "teacher1" "teacher" "OK login teacher1"
+"2026-09-20 17:28:47" "teacher1" "teacher" "OK students C1"
+"2026-09-20 17:28:47" "teacher1" "teacher" "OK students C1 张"
+"2026-09-20 17:28:47" "teacher1" "teacher" "OK scores S003"
+"2026-09-20 17:28:47" "teacher1" "teacher" "OK rank C1 total desc"
+"2026-09-20 17:28:47" "teacher1" "teacher" "OK rank C1 CPP asc"
+"2026-09-20 17:28:47" "teacher1" "teacher" "OK stats C1"
+"2026-09-20 17:28:47" "teacher1" "teacher" "OK chart C1 MATH"
+"2026-09-20 17:28:47" "teacher1" "teacher" "OK export students C1"
+"2026-09-20 17:28:47" "teacher1" "teacher" "OK export scores C1"
+"2026-09-20 17:28:47" "teacher1" "teacher" "OK export ranking C1 total desc"
+"2026-09-20 17:28:47" "teacher1" "teacher" "OK export statistics C1"
+"2026-09-20 17:28:47" "teacher1" "teacher" "OK export logs"
+"2026-09-20 17:28:47" "teacher1" "teacher" "OK logout"
+"2026-09-20 17:28:47" "admin" "admin" "OK login admin"
+"2026-09-20 17:28:47" "admin" "admin" "OK users"
+"2026-09-20 17:28:47" "admin" "admin" "OK teachers"
+"2026-09-20 17:28:47" "admin" "admin" "OK classes"
+"2026-09-20 17:28:47" "admin" "admin" "OK subjects"
+END
+CHECKSUM 6475c1224dad263e970a9d987cb5c5ef023773b719ed5e708581d1af0d3c9d51
