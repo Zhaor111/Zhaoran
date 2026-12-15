@@ -1,0 +1,14 @@
+学生成绩管理系统 A | 2026-09-20 17:28:47
+时间	账号	身份	操作
+2026-09-20 17:28:47	teacher1	teacher	OK login teacher1
+2026-09-20 17:28:47	teacher1	teacher	OK students C1
+2026-09-20 17:28:47	teacher1	teacher	OK students C1 张
+2026-09-20 17:28:47	teacher1	teacher	OK scores S003
+2026-09-20 17:28:47	teacher1	teacher	OK rank C1 total desc
+2026-09-20 17:28:47	teacher1	teacher	OK rank C1 CPP asc
+2026-09-20 17:28:47	teacher1	teacher	OK stats C1
+2026-09-20 17:28:47	teacher1	teacher	OK chart C1 MATH
+2026-09-20 17:28:47	teacher1	teacher	OK export students C1
+2026-09-20 17:28:47	teacher1	teacher	OK export scores C1
+2026-09-20 17:28:47	teacher1	teacher	OK export ranking C1 total desc
+2026-09-20 17:28:47	teacher1	teacher	OK export statistics C1

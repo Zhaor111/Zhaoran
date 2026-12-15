@@ -1,0 +1,31 @@
+# 此脚本只查询和导出，不修改演示学生或成绩。
+login stu1 Stu@123
+me
+scores
+history
+export personal all
+export personal MATH
+logout
+login teacher1 Teach@123
+students C1
+students C1 张
+scores S003
+rank C1 total desc
+rank C1 CPP asc
+stats C1
+chart C1 MATH
+export students C1
+export scores C1
+export ranking C1 total desc
+export statistics C1
+export logs
+logout
+login admin Admin@123
+users
+teachers
+classes
+subjects
+backup
+export logs
+logout
+quit
