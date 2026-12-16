@@ -1,9 +1,12 @@
 #pragma once
 #include "repository.hpp"
 namespace sg {
+// 业务服务：所有命令最终都调这里，单例持有 State + Repository
 class SchoolService {
     Repository repo_;
     State state_;
+
+    // 取当前会话账号（未登录或禁用抛异常）
     const Account &actor(const Session &session) {
         auto i = state_.accounts.find(session.login);
         if (i == state_.accounts.end() || !i->second.enabled) {
@@ -12,21 +15,25 @@ class SchoolService {
         }
         return i->second;
     }
+    // 权限断言（失败时写 DENIED 日志再抛异常）
     void check(bool condition, const Account &a, const string &reason) {
         if (!condition) {
             repo_.audit(a.login, roleName(a.role), "DENIED " + reason);
             throw std::runtime_error("权限或参数错误：" + reason);
         }
     }
+    // 管理员断言
     const Account &admin(const Session &s) {
         auto &a = actor(s);
         check(policy(a.role).administer(), a, "仅管理员可操作");
         return a;
     }
+    // 班级权限（班级存在 + 角色策略放行）
     void classAccess(const Account &a, const string &c) {
         check(state_.classes.count(c) > 0, a, "班级不存在");
         check(policy(a.role).teach(state_, a, c), a, "不允许访问此班级");
     }
+    // 学生权限（读走策略 seeStudent，写走策略 teach）
     const Student &studentAccess(const Account &a, const string &id, bool write = false) {
         auto it = state_.students.find(id);
         check(it != state_.students.end(), a, "学生不存在");
@@ -35,9 +42,13 @@ class SchoolService {
               a, "不允许访问此学生");
         return it->second;
     }
+    // 写一条 OK 审计（不抛）
     void audit(const Account &a, const string &what) {
         repo_.audit(a.login, roleName(a.role), what);
     }
+    // 原子提交：先 repo_.save 再 audit，数据一致性优先于日志；
+    // 与手写版的"深拷贝 before + 异常回滚 Data"策略不同——本版本是单写者模型，
+    // 保存失败直接抛异常不涉及 state_ 回滚，日志失败则保留已保存数据让上层提示
     void commit(State &&next, const Account &a, const string &what) {
         string login = a.login, role = roleName(a.role);
         repo_.save(next);
@@ -48,6 +59,7 @@ class SchoolService {
             throw std::runtime_error(string("数据已保存，但操作日志写入失败：") + e.what());
         }
     }
+    // 单学生汇总（总分/均分/GPA/已录/应录）
     Summary summarize(const string &id) const {
         Summary s;
         s.expected = state_.subjects.size();
@@ -63,6 +75,10 @@ class SchoolService {
         }
         return s;
     }
+    // 班级排名：先降序排好，groupTop 锚定组头值做竞争排名
+    // 容差 1e-9 避免 99.99999999 与 100 这种浮点相邻值被误判为两组；
+    // 每次"换组"时更新 groupTop 和 groupRank，避免相邻链式合并；
+    // 升序显示时 stable_sort 保持同分同学间原排序（按学号）
     std::vector<RankRow> rankings(const string &c, const string &metric, bool ascending) const {
         require(metric == "total" || metric == "mean" || state_.subjects.count(metric),
                 "排名指标须为 total、mean 或科目代码");
@@ -79,25 +95,27 @@ class SchoolService {
                         v.push_back({id, i->second, 0});
                 }
             }
+        // 先降序排（高分在前），同分按学号保证稳定序
         std::sort(v.begin(), v.end(), [&](const auto &a, const auto &b) {
             return a.value == b.value ? a.student < b.student : a.value > b.value;
         });
+        // 竞争排名核心：锚定当前组的最高值 groupTop，只有与它差值 > 1e-9 才算换组
         double groupTop = v.empty() ? 0 : v.front().value;
         int groupRank = 1;
         for (size_t i = 0; i < v.size(); ++i) {
-            // Compare against the group head, avoiding both binary-decimal rounding
-            // artifacts and tolerance chaining across a sequence of nearby values.
             if (std::abs(v[i].value - groupTop) > 1e-9) {
                 groupTop = v[i].value;
                 groupRank = static_cast<int>(i + 1);
             }
             v[i].rank = groupRank;
         }
+        // stable_sort 保证同分间相对次序不变（学号升序），不影响已写入的 rank
         if (ascending)
             std::stable_sort(v.begin(), v.end(),
                              [](const auto &a, const auto &b) { return a.value < b.value; });
         return v;
     }
+    // 班级单科统计（已录均分、极值、及格率、五段 bands）
     Stat statistics(const string &c, const string &sub) const {
         Stat t;
         for (const auto &[id, s] : state_.students)
@@ -117,12 +135,14 @@ class SchoolService {
             }
         return t;
     }
+    // 制表符分隔的学生信息行
     string studentLine(const Student &s) const {
         std::ostringstream o;
         o << s.id << '\t' << s.account << '\t' << s.name << '\t' << s.gender << '\t' << s.year
           << '\t' << s.classId << '\t' << s.contact << '\n';
         return o.str();
     }
+    // 汇总文本（完整则显示总分/均分/GPA，不完整则标注缺成绩）
     string summaryText(const string &id) const {
         auto s = summarize(id);
         std::ostringstream o;
@@ -134,6 +154,7 @@ class SchoolService {
             o << "总分/均分班级排名不参与；缺成绩不计作 0 分。\n";
         return o.str();
     }
+    // XML/SVG 特殊字符转义
     static string xml(string s) {
         string r;
         for (char c : s) {
@@ -152,6 +173,7 @@ class SchoolService {
     }
 
   public:
+    // 构造：root 为数据目录，无 school.db 则初始化 demo 数据
     explicit SchoolService(fs::path root) : repo_(std::move(root)) {
         if (repo_.exists())
             state_ = repo_.load();
@@ -161,6 +183,7 @@ class SchoolService {
             repo_.audit("system", "system", "INITIALIZE demo data");
         }
     }
+    // 登录验证（账号/密码/启用状态）
     Session login(const string &name, const string &password) {
         require(identifier(name), "账号只允许字母、数字、下划线、连字符");
         auto i = state_.accounts.find(name);
@@ -171,10 +194,12 @@ class SchoolService {
         require(ok, "账号、密码错误或账号已禁用");
         return {name};
     }
+    // 登出
     void logout(const Session &s) {
         auto &a = actor(s);
         audit(a, "LOGOUT");
     }
+    // 写失败审计
     void failure(const Session &s, const string &command) {
         string role = "anonymous";
         auto i = state_.accounts.find(s.login);
@@ -182,6 +207,7 @@ class SchoolService {
             role = roleName(i->second.role);
         repo_.audit(s.login.empty() ? "anonymous" : s.login, role, "COMMAND_FAILED " + command);
     }
+    // 改密（自己）
     void changePassword(const Session &s, const string &oldp, const string &newp) {
         auto &a = actor(s);
         require(passwordIs(a, oldp), "旧密码错误");
@@ -189,6 +215,7 @@ class SchoolService {
         setPassword(n.accounts.at(a.login), newp);
         commit(std::move(n), a, "PASSWORD change own");
     }
+    // 重置他人密码
     void resetPassword(const Session &s, const string &who, const string &newp) {
         auto &a = admin(s);
         require(state_.accounts.count(who), "账号不存在");
@@ -196,6 +223,7 @@ class SchoolService {
         setPassword(n.accounts.at(who), newp);
         commit(std::move(n), a, "PASSWORD reset " + who);
     }
+    // 查看个人资料
     string me(const Session &s) {
         auto &a = actor(s);
         std::ostringstream o;
@@ -213,6 +241,7 @@ class SchoolService {
         audit(a, "READ own profile");
         return o.str();
     }
+    // 科目/班级目录
     string catalog(const Session &s) {
         auto &a = actor(s);
         std::ostringstream o;
@@ -227,6 +256,7 @@ class SchoolService {
         audit(a, "READ catalog");
         return o.str();
     }
+    // 学生列表（班级 + 关键字）
     string students(const Session &s, const string &c, const string &q = "") {
         auto &a = actor(s);
         classAccess(a, c);
@@ -240,6 +270,7 @@ class SchoolService {
         audit(a, "READ students class=" + c + " query=" + q);
         return o.str();
     }
+    // 编辑学生信息
     void editStudent(const Session &s, const string &id, const string &name, const string &gender,
                      const string &year, const string &c, const string &contact) {
         auto &a = actor(s);
@@ -254,6 +285,7 @@ class SchoolService {
         v.contact = contact;
         commit(std::move(n), a, "UPDATE student=" + id);
     }
+    // 指定学生成绩
     string grades(const Session &s, const string &id, const string &sub = "all") {
         auto &a = actor(s);
         auto &v = studentAccess(a, id);
@@ -270,11 +302,13 @@ class SchoolService {
         audit(a, "READ grades student=" + id + " subject=" + sub);
         return o.str();
     }
+    // 学生本人成绩
     string ownGrades(const Session &s, const string &sub = "all") {
         auto &a = actor(s);
         check(a.role == Role::Student, a, "此命令仅限学生");
         return grades(s, a.ref, sub);
     }
+    // 录入/修改成绩
     void setGrade(const Session &s, const string &id, const string &sub, double value) {
         auto &a = actor(s);
         studentAccess(a, id, true);
@@ -287,6 +321,7 @@ class SchoolService {
                string(edit ? "UPDATE" : "CREATE") + " grade student=" + id + " subject=" + sub +
                    " score=" + fixed(value));
     }
+    // 删除成绩
     void deleteGrade(const Session &s, const string &id, const string &sub, bool confirmed) {
         auto &a = actor(s);
         studentAccess(a, id, true);
@@ -295,6 +330,7 @@ class SchoolService {
         require(n.grades.erase({id, sub}) > 0, "成绩不存在");
         commit(std::move(n), a, "DELETE grade student=" + id + " subject=" + sub);
     }
+    // 批量导入成绩文件
     void importGrades(const Session &s, const fs::path &file) {
         auto &a = actor(s);
         check(a.role != Role::Student, a, "学生不可导入成绩");
@@ -327,6 +363,7 @@ class SchoolService {
         require(count > 0, "没有可导入记录");
         commit(std::move(n), a, "BATCH_IMPORT grades count=" + std::to_string(count));
     }
+    // 班级全科成绩表
     string classGrades(const Session &s, const string &c) {
         auto &a = actor(s);
         classAccess(a, c);
@@ -350,6 +387,7 @@ class SchoolService {
         audit(a, "READ class grades=" + c);
         return o.str();
     }
+    // 班级排名文本
     string rank(const Session &s, const string &c, const string &metric, bool ascending = false) {
         auto &a = actor(s);
         classAccess(a, c);
@@ -370,6 +408,7 @@ class SchoolService {
         audit(a, "READ ranking class=" + c + " metric=" + metric + (ascending ? " asc" : " desc"));
         return o.str();
     }
+    // 本人班内排名
     string ownRank(const Session &s) {
         auto &a = actor(s);
         check(a.role == Role::Student, a, "此命令仅限学生");
@@ -392,6 +431,7 @@ class SchoolService {
         audit(a, "READ own ranking");
         return o.str();
     }
+    // 班级多科统计
     string stats(const Session &s, const string &c) {
         auto &a = actor(s);
         classAccess(a, c);
@@ -410,6 +450,7 @@ class SchoolService {
         audit(a, "READ statistics class=" + c);
         return o.str();
     }
+    // 账号列表（管理员）
     string accounts(const Session &s) {
         auto &a = admin(s);
         std::ostringstream o;
@@ -427,6 +468,7 @@ class SchoolService {
         audit(a, "READ accounts teachers");
         return o.str();
     }
+    // 批量创建账号
     void addUsers(const Session &s, const string &data) {
         auto &a = admin(s);
         State n = state_;
@@ -476,6 +518,7 @@ class SchoolService {
         require(count > 0, "没有可创建账号");
         commit(std::move(n), a, "BATCH_CREATE users count=" + std::to_string(count));
     }
+    // 批量导入账号文件
     void importUsers(const Session &s, const fs::path &file) {
         admin(s);
         string d = readFile(file);
@@ -483,6 +526,7 @@ class SchoolService {
             d.erase(0, 3);
         addUsers(s, d);
     }
+    // 批量启/禁/删账号
     void usersAction(const Session &s, const string &action, const std::vector<string> &users,
                      bool confirmed) {
         auto &a = admin(s);
@@ -519,6 +563,7 @@ class SchoolService {
                 return r;
             }());
     }
+    // 编辑教师资料
     void editTeacher(const Session &s, const string &id, const string &name,
                      const string &classes) {
         auto &a = admin(s);
@@ -531,6 +576,7 @@ class SchoolService {
             require(t.classes.insert(c).second, "重复班级");
         commit(std::move(n), a, "UPDATE teacher=" + id);
     }
+    // 班级/科目录增删改
     void catalogChange(const Session &s, const string &type, const string &action, const string &id,
                        const string &name, bool confirmed = false) {
         auto &a = admin(s);
@@ -562,6 +608,7 @@ class SchoolService {
             n.subjects[id] = {id, name};
         commit(std::move(n), a, action + " " + type + "=" + id);
     }
+    // 审计日志查询
     string logs(const Session &s, const string &query = "", bool history = false) {
         auto &a = actor(s);
         check(a.role != Role::Student || history, a, "学生仅可查看个人登录记录");
@@ -578,12 +625,14 @@ class SchoolService {
         audit(a, history ? "READ own login history" : "READ logs query=" + query);
         return o.str();
     }
+    // 清空审计日志
     void clearLogs(const Session &s, bool confirmed) {
         auto &a = admin(s);
         require(confirmed, "清空日志必须输入 CONFIRM");
         repo_.clearLogs();
         audit(a, "CLEAR logs (previous records removed)");
     }
+    // 导出个人成绩 TXT
     fs::path exportOwn(const Session &s, const string &subject = "all") {
         auto &a = actor(s);
         check(a.role == Role::Student, a, "学生导出入口");
@@ -592,6 +641,7 @@ class SchoolService {
         audit(a, "EXPORT personal grades=" + subject);
         return p;
     }
+    // 导出班级报表
     fs::path exportClass(const Session &s, const string &kind, const string &c,
                          const string &metric = "total", bool ascending = false) {
         auto &a = actor(s);
@@ -613,6 +663,7 @@ class SchoolService {
         audit(a, "EXPORT " + kind + " class=" + c);
         return p;
     }
+    // 导出审计日志
     fs::path exportLogs(const Session &s, const string &q = "") {
         auto &a = actor(s);
         check(a.role != Role::Student, a, "学生不能导出操作日志");
@@ -621,12 +672,14 @@ class SchoolService {
         audit(a, "EXPORT logs query=" + q);
         return p;
     }
+    // 数据库备份
     fs::path backup(const Session &s) {
         auto &a = admin(s);
         auto p = repo_.backup(state_);
         audit(a, "BACKUP file=" + p.filename().u8string());
         return p;
     }
+    // 数据库恢复（先做安全备份）
     void restore(const Session &s, const fs::path &p, bool confirmed) {
         auto &a = admin(s);
         require(confirmed, "恢复将覆盖全库，必须输入 CONFIRM");
@@ -636,6 +689,7 @@ class SchoolService {
                "RESTORE file=" + p.filename().u8string() +
                    " safety=" + safety.filename().u8string());
     }
+    // 生成班级成绩 HTML 图表
     fs::path chart(const Session &s, const string &c, const string &sub) {
         auto &a = actor(s);
         classAccess(a, c);

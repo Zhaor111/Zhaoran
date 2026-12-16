@@ -1,8 +1,7 @@
 #pragma once
 #include "domain.hpp"
 namespace sg {
-// Self-contained SHA-256, FIPS 180-4 compression function. This teaching application
-// uses a per-account random salt, not a production password KDF.
+// SHA-256 哈希（FIPS 180-4），纯函数无依赖
 inline string sha256(const string &input) {
     static const std::uint32_t k[64] = {
         0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4,
@@ -64,6 +63,7 @@ inline string sha256(const string &input) {
         o << std::hex << std::setw(8) << std::setfill('0') << n;
     return o.str();
 }
+// 随机盐（32 位 hex）
 inline string randomSalt() {
     std::random_device r;
     std::ostringstream o;
@@ -71,11 +71,13 @@ inline string randomSalt() {
         o << std::hex << std::setw(8) << std::setfill('0') << r();
     return o.str();
 }
+// 设置密码（盐 + sha256）
 inline void setPassword(Account &a, const string &p) {
     require(p.size() >= 6 && p.size() <= 100 && clean(p), "密码长度必须为 6—100，禁止控制字符");
     a.salt = randomSalt();
     a.hash = sha256(a.salt + ":" + p);
 }
+// 验证密码
 inline bool passwordIs(const Account &a, const string &p) {
     return a.hash == sha256(a.salt + ":" + p);
 }

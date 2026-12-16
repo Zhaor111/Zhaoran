@@ -1,6 +1,7 @@
 #pragma once
 #include "sha256.hpp"
 namespace sg {
+// 数据完整性校验（每次 load/save/commit 都会调）
 inline void validate(const State &s) {
     size_t admins = 0;
     for (const auto &[id, c] : s.classes)
@@ -47,6 +48,7 @@ inline void validate(const State &s) {
                     n >= 0 && n <= 100,
                 "成绩引用或数值非法");
 }
+// 序列化（SGM_B_1 协议头 + 六类记录 + END sha256 校验）
 inline string encode(const State &s) {
     validate(s);
     std::ostringstream o;
@@ -74,6 +76,7 @@ inline string encode(const State &s) {
     string b = o.str();
     return b + "END " + sha256(b) + "\n";
 }
+// 反序列化（先验 SHA-256 再按 tag 解析）
 inline State decode(const string &text) {
     require(text.size() < 20 * 1024 * 1024, "数据文件超过 20 MB 限制");
     auto pos = text.rfind("END ");
@@ -138,6 +141,7 @@ inline State decode(const string &text) {
     validate(s);
     return s;
 }
+// 读二进制文件
 inline string readFile(const fs::path &p) {
     std::ifstream f(p, std::ios::binary);
     require(bool(f), "无法读取文件：" + p.u8string());
@@ -146,6 +150,8 @@ inline string readFile(const fs::path &p) {
     require(!f.bad(), "读取失败");
     return o.str();
 }
+// 原子写（POSIX rename 是原子的）：写 .tmp → 旧文件挪 .previous → tmp 改名正式文件 → 删 .previous
+// rename 失败时把 .previous 恢复回去再抛，中途断电最多损失新写入，不会丢旧版本
 inline void atomicWrite(const fs::path &p, const string &content) {
     fs::create_directories(p.parent_path());
     auto tmp = p;
@@ -174,13 +180,16 @@ inline void atomicWrite(const fs::path &p, const string &content) {
     if (fs::exists(previous))
         fs::remove(previous);
 }
+// 审计日志条目
 struct Log {
     string time, user, role, action;
 };
+// 持久化仓储：读写 school.db、audit.log、备份、报表
 class Repository {
     fs::path root_;
 
   public:
+    // 构造：root 为数据目录，存在 .previous 则自动回滚恢复
     explicit Repository(fs::path root) : root_(std::move(root)) {
         fs::create_directories(root_);
         auto db = root_ / "school.db", prev = root_ / "school.db.previous";
@@ -189,15 +198,19 @@ class Repository {
             fs::rename(prev, db);
         }
     }
+    // 主库是否存在
     bool exists() const {
         return fs::exists(root_ / "school.db");
     }
+    // 加载主库
     State load() const {
         return decode(readFile(root_ / "school.db"));
     }
+    // 保存主库（原子写）
     void save(const State &s) {
         atomicWrite(root_ / "school.db", encode(s));
     }
+    // 追加审计日志
     void audit(const string &user, const string &role, const string &action) {
         std::ofstream o(root_ / "audit.log", std::ios::binary | std::ios::app);
         require(bool(o), "无法写入操作日志");
@@ -206,6 +219,7 @@ class Repository {
         o.flush();
         require(bool(o), "操作日志写入失败");
     }
+    // 读取审计日志
     std::vector<Log> logs() const {
         std::vector<Log> out;
         std::ifstream f(root_ / "audit.log", std::ios::binary);
@@ -220,9 +234,11 @@ class Repository {
         }
         return out;
     }
+    // 清空审计日志
     void clearLogs() {
         atomicWrite(root_ / "audit.log", "");
     }
+    // 写报表文件（reports/kind/scope_timestamp.ext，重名自动加序号）
     fs::path artifact(const string &kind, const string &scope, const string &ext,
                       const string &text) {
         require(identifier(kind) && identifier(scope) && identifier(ext), "报表标识非法");
@@ -234,6 +250,7 @@ class Repository {
         atomicWrite(p, text);
         return p;
     }
+    // 备份（同时带一份 audit.log 副本）
     fs::path backup(const State &s) {
         auto dir = root_ / "backups";
         fs::create_directories(dir);
@@ -246,6 +263,7 @@ class Repository {
         return p;
     }
 };
+// 演示数据（首次启动无 school.db 时使用）
 inline State demoState() {
     State s;
     s.classes = {{"C1", {"C1", "计算机一班"}}, {"C2", {"C2", "计算机二班"}}};

@@ -71,7 +71,7 @@ static const char *HELP = R"HELP(
 并列竞争名次为 1,1,3；学生仅看到本人名次。所有查询均使用即时数据。
 重要删除/恢复必须在命令尾输入 CONFIRM；日志不记录密码。
 )HELP";
-// CLI quotes group words; backslashes remain literal for Windows paths.
+// 命令分词（双引号内空格算一个参数）
 static std::vector<string> tokenize(const string &line) {
     std::vector<string> out;
     string token;
@@ -96,12 +96,14 @@ static std::vector<string> tokenize(const string &line) {
         out.push_back(token);
     return out;
 }
+// 把剩余 args 用 quoted 拼回字符串
 static string rejoin(const std::vector<string> &args, size_t start) {
     std::ostringstream o;
     for (size_t i = start; i < args.size(); ++i)
         o << std::quoted(args[i]) << ' ';
     return o.str();
 }
+// 启动参数解析（Windows 下要把宽字符转 UTF-8）
 static std::vector<string> commandArguments(int argc, char **argv) {
     std::vector<string> out;
 #ifdef _WIN32
@@ -134,6 +136,7 @@ static std::vector<string> commandArguments(int argc, char **argv) {
 #endif
     return out;
 }
+// 主函数：启动参数 → 命令循环 → 逐条调 service
 int main(int argc, char **argv) {
 #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);
